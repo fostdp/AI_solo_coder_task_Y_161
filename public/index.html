@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>微流体液滴微反应器模拟</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>微流体液滴微反应器模拟</h1>
+            <p>Microfluidic Droplet Microreactor Simulator</p>
+        </header>
+
+        <div class="main-content">
+            <div class="canvas-section">
+                <div class="canvas-wrapper">
+                    <canvas id="simulationCanvas" width="900" height="450"></canvas>
+                    <div id="calculatingIndicator" class="calculating-indicator">
+                        <div class="spinner"></div>
+                        <span>计算中...</span>
+                    </div>
+                </div>
+                <div class="legend">
+                    <span class="legend-item"><span class="legend-color continuous"></span>连续相 (油)</span>
+                    <span class="legend-item"><span class="legend-color dispersed"></span>分散相 (水)</span>
+                    <span class="legend-item"><span class="legend-color channel"></span>微通道</span>
+                    <span class="legend-item"><span class="legend-color streamline"></span>速度矢量</span>
+                </div>
+            </div>
+
+            <div class="control-panel">
+                <div class="section">
+                    <h3>流量控制</h3>
+                    <div class="control-group">
+                        <label>连续相流量 (μL/min)</label>
+                        <input type="range" id="continuousFlow" min="1" max="50" value="10">
+                        <span id="continuousFlowValue">10</span>
+                    </div>
+                    <div class="control-group">
+                        <label>分散相流量 (μL/min)</label>
+                        <input type="range" id="dispersedFlow" min="0.5" max="20" value="2" step="0.1">
+                        <span id="dispersedFlowValue">2</span>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <h3>流体性质</h3>
+                    <div class="control-group">
+                        <label>连续相粘度 (mPa·s)</label>
+                        <input type="range" id="continuousViscosity" min="0.5" max="10" value="1" step="0.1">
+                        <span id="continuousViscosityValue">1</span>
+                    </div>
+                    <div class="control-group">
+                        <label>分散相粘度 (mPa·s)</label>
+                        <input type="range" id="dispersedViscosity" min="0.5" max="10" value="1" step="0.1">
+                        <span id="dispersedViscosityValue">1</span>
+                    </div>
+                    <div class="control-group">
+                        <label>界面张力 (N/m)</label>
+                        <input type="range" id="interfacialTension" min="0.01" max="0.1" value="0.05" step="0.01">
+                        <span id="interfacialTensionValue">0.05</span>
+                    </div>
+                    <div class="control-group">
+                        <label>接触角 (°)</label>
+                        <input type="range" id="contactAngle" min="0" max="180" value="90" step="5">
+                        <span id="contactAngleValue">90</span>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <h3>模拟结果</h3>
+                    <div class="result-grid">
+                        <div class="result-item">
+                            <span class="label">液滴尺寸</span>
+                            <span class="value" id="dropletSize">-</span>
+                            <span class="unit">μm</span>
+                        </div>
+                        <div class="result-item">
+                            <span class="label">混合效率</span>
+                            <span class="value" id="mixingEfficiency">-</span>
+                            <span class="unit">%</span>
+                        </div>
+                        <div class="result-item">
+                            <span class="label">生成速率</span>
+                            <span class="value" id="generationRate">-</span>
+                            <span class="unit">Hz</span>
+                        </div>
+                        <div class="result-item">
+                            <span class="label">毛细数</span>
+                            <span class="value" id="capillaryNumber">-</span>
+                            <span class="unit"></span>
+                        </div>
+                        <div class="result-item">
+                            <span class="label">生成模式</span>
+                            <span class="value" id="generationMode">-</span>
+                            <span class="unit"></span>
+                        </div>
+                        <div class="result-item">
+                            <span class="label">润湿状态</span>
+                            <span class="value" id="wettingState">-</span>
+                            <span class="unit"></span>
+                        </div>
+                        <div class="result-item">
+                            <span class="label">雷诺数</span>
+                            <span class="value" id="reynoldsNumber">-</span>
+                            <span class="unit"></span>
+                        </div>
+                        <div class="result-item">
+                            <span class="label">韦伯数</span>
+                            <span class="value" id="weberNumber">-</span>
+                            <span class="unit"></span>
+                        </div>
+                        <div class="result-item full-width">
+                            <span class="label">内循环强度</span>
+                            <span class="value" id="recirculationStrength">-</span>
+                            <span class="unit">m/s</span>
+                        </div>
+                        <div class="result-item full-width">
+                            <span class="label">润湿性数</span>
+                            <span class="value" id="wettabilityNumber">-</span>
+                            <span class="unit"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="button-group">
+                    <button id="saveParams" class="btn btn-primary">保存参数</button>
+                    <button id="saveSnapshot" class="btn btn-secondary">保存快照</button>
+                    <button id="toggleAnimation" class="btn btn-success">暂停</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="data-section">
+            <div class="subsection">
+                <h3>历史参数记录</h3>
+                <div class="table-container">
+                    <table id="paramsTable">
+                        <thead>
+                            <tr>
+                                <th>时间</th>
+                                <th>连续相</th>
+                                <th>分散相</th>
+                                <th>接触角</th>
+                                <th>通道宽度</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="subsection">
+                <h3>液滴快照记录</h3>
+                <div class="table-container">
+                    <table id="snapshotsTable">
+                        <thead>
+                            <tr>
+                                <th>时间</th>
+                                <th>尺寸</th>
+                                <th>混合效率</th>
+                                <th>速率</th>
+                                <th>模式</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="statistics-section">
+            <div class="subsection">
+                <h3>尺寸分布统计</h3>
+                <div id="sizeDistribution" class="chart-container">
+                    <div class="no-data">保存快照后显示统计数据</div>
+                </div>
+            </div>
+            <div class="subsection">
+                <h3>生成模式分布</h3>
+                <div id="modeDistribution" class="chart-container">
+                    <div class="no-data">保存快照后显示分布</div>
+                </div>
+            </div>
+            <div class="subsection">
+                <h3>时间序列</h3>
+                <div id="timeSeries" class="chart-container">
+                    <div class="no-data">暂无数据</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
